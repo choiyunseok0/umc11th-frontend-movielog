@@ -1,3 +1,5 @@
+import '../screens/favorites_screen.dart';
+import '../view_models/favorites_view_model.dart';
 import '../core/session/session_guard.dart';
 import '../data/services/favorite_api_service.dart';
 import '../view_models/favorite_detail_view_model.dart';
@@ -163,6 +165,41 @@ abstract final class AppRouter {
             create: (context) =>
                 ProfileEditViewModel(context.read<MemberApiService>(), auth),
             child: const ProfileEditScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: '$myPagePath/favorites',
+        builder: (context, state) {
+          final auth = context.watch<AuthViewModel>();
+          final member = auth.member;
+          final guard = context.read<SessionGuard>();
+          if (member == null || guard.accountId != member.email) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('내 즐겨찾기'), centerTitle: true),
+              body: Center(
+                child: auth.memberStatus == MemberLoadStatus.error
+                    ? MovieLogButton(
+                        label: '내 정보 다시 조회',
+                        onPressed: () => auth.loadMember(force: true),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
+            );
+          }
+          return ChangeNotifierProvider(
+            key: ValueKey((member.email, guard.generation)),
+            create: (context) => FavoritesViewModel(
+              favoriteApi: context.read<FavoriteApiService>(),
+              tmdbApi: context.read<TmdbMovieService>(),
+              sessionGuard: guard,
+              accountId: member.email,
+            ),
+            child: FavoritesScreen(
+              onOpenMovie: (movie) async {
+                await context.push('/movies/${movie.id}', extra: movie);
+              },
+            ),
           );
         },
       ),
