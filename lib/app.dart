@@ -1,3 +1,4 @@
+import 'data/services/favorite_api_service.dart';
 import 'core/session/auth_session_bridge.dart';
 import 'core/session/session_guard.dart';
 import 'view_models/rating_session.dart';
@@ -40,23 +41,26 @@ class MovieLogApp extends StatelessWidget {
         Provider<TmdbMovieService>(
           create: (_) => TmdbMovieService(createTmdbClient()),
         ),
-        Provider(create: (_) => createMovieLogClient()),
         Provider<TokenStorage>(
           create: (_) => SecureTokenStorage(const FlutterSecureStorage()),
         ),
         Provider<AuthInterceptor>(
           create: (context) => AuthInterceptor(context.read<TokenStorage>()),
         ),
+        Provider<MovieLogClients>(
+          create: (context) => MovieLogClients(
+            context.read<TokenStorage>(),
+            context.read<AuthInterceptor>(),
+          ),
+          dispose: (_, clients) => clients.close(),
+        ),
+        Provider(create: (context) => context.read<MovieLogClients>().public),
         Provider<AuthApiService>(
           create: (context) => AuthApiService(context.read()),
         ),
         Provider<MemberApiService>(
-          create: (context) => MemberApiService(
-            createAuthenticatedMovieLogClient(
-              context.read<TokenStorage>(),
-              interceptor: context.read<AuthInterceptor>(),
-            ),
-          ),
+          create: (context) =>
+              MemberApiService(context.read<MovieLogClients>().authenticated),
         ),
         ChangeNotifierProvider(
           create: (context) => AuthViewModel(
@@ -88,13 +92,14 @@ class MovieLogApp extends StatelessWidget {
         Provider<SignUpService>(
           create: (context) => SignUpService(context.read()),
         ),
+        Provider<FavoriteApiService>(
+          create: (context) =>
+              FavoriteApiService(context.read<MovieLogClients>().authenticated),
+        ),
         Provider<RatingApiService>(
           create: (context) => RatingApiService(
             context.read(),
-            createAuthenticatedMovieLogClient(
-              context.read<TokenStorage>(),
-              interceptor: context.read<AuthInterceptor>(),
-            ),
+            context.read<MovieLogClients>().authenticated,
           ),
         ),
       ],

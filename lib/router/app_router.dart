@@ -1,3 +1,6 @@
+import '../core/session/session_guard.dart';
+import '../data/services/favorite_api_service.dart';
+import '../view_models/favorite_detail_view_model.dart';
 import '../view_models/rating_session.dart';
 import '../data/services/member_api_service.dart';
 import '../screens/profile_edit_screen.dart';
@@ -197,25 +200,51 @@ abstract final class AppRouter {
               body: Center(child: Text('영화 정보를 찾을 수 없습니다.')),
             );
           }
-          final screen = MovieDetailScreen(movieId: movieId, tmdbMovie: movie);
           final auth = context.watch<AuthViewModel?>();
           final session = context.read<RatingSession?>();
           final service = context.read<RatingApiService?>();
-          if (movie == null ||
-              auth == null ||
-              session == null ||
-              auth.status != AuthStatus.signedIn ||
-              service == null) {
-            return screen;
+          final favoriteApi = context.read<FavoriteApiService?>();
+          final guard = context.read<SessionGuard?>();
+          final member = auth?.member;
+          if (favoriteApi != null &&
+              (member == null || guard?.accountId != member.email)) {
+            return Scaffold(
+              appBar: AppBar(),
+              body: Center(
+                child: auth?.memberStatus == MemberLoadStatus.error
+                    ? MovieLogButton(
+                        label: '다시 시도',
+                        onPressed: () => auth?.loadMember(force: true),
+                      )
+                    : const CircularProgressIndicator(),
+              ),
+            );
           }
-          return ChangeNotifierProvider(
-            key: ValueKey((auth.sessionVersion, movie.id)),
-            create: (_) => MovieDetailViewModel(service, auth, session, movie),
-            child: MovieDetailScreen(
-              key: ValueKey((auth.sessionVersion, movie.id)),
-              movieId: movieId,
-              tmdbMovie: movie,
-            ),
+          if (movie == null || (auth == null && favoriteApi == null)) {
+            return MovieDetailScreen(movieId: movieId, tmdbMovie: movie);
+          }
+          return MultiProvider(
+            key: ValueKey((auth?.sessionVersion, guard?.generation, movieId)),
+            providers: [
+              if (auth != null &&
+                  session != null &&
+                  auth.status == AuthStatus.signedIn &&
+                  service != null)
+                ChangeNotifierProvider(
+                  create: (_) =>
+                      MovieDetailViewModel(service, auth, session, movie),
+                ),
+              if (member != null && favoriteApi != null && guard != null)
+                ChangeNotifierProvider(
+                  create: (_) => FavoriteDetailViewModel(
+                    movieId: movie.id,
+                    favoriteApi: favoriteApi,
+                    sessionGuard: guard,
+                    accountId: member.email,
+                  ),
+                ),
+            ],
+            child: MovieDetailScreen(movieId: movieId, tmdbMovie: movie),
           );
         },
       ),

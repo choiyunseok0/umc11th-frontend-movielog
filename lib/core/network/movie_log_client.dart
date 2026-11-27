@@ -22,3 +22,20 @@ Dio createAuthenticatedMovieLogClient(
   client.interceptors.add(interceptor ?? AuthInterceptor(storage));
   return client;
 }
+
+class MovieLogClients {
+  MovieLogClients(TokenStorage storage, AuthInterceptor interceptor)
+    : public = createMovieLogClient(),
+      authenticated = createAuthenticatedMovieLogClient(
+        storage,
+        interceptor: interceptor,
+      );
+
+  final Dio public;
+  final Dio authenticated;
+
+  void close() {
+    public.close();
+    authenticated.close();
+  }
+}
