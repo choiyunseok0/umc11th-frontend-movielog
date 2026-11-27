@@ -433,7 +433,7 @@ class _TestSignUpService extends SignUpService {
     CreateMemberRequest request,
   ) async {
     if (_calls++ == 0) {
-      final options = RequestOptions(path: '/v6/members');
+      final options = RequestOptions(path: '/v8/members');
       throw DioException(
         requestOptions: options,
         response: Response(

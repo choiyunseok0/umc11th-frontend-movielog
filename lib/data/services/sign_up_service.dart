@@ -21,7 +21,7 @@ class SignUpService {
     }
     final encoded = Uri.encodeComponent(nickname.trim());
     final response = await _dio.get<Map<String, dynamic>>(
-      '/v6/members/nickname/$encoded',
+      '/v8/members/nickname/$encoded',
     );
     return CheckResult.fromJson(response.data!).available;
   }
@@ -33,7 +33,7 @@ class SignUpService {
     }
     final encoded = Uri.encodeComponent(email.trim());
     final response = await _dio.get<Map<String, dynamic>>(
-      '/v6/members/email/$encoded',
+      '/v8/members/email/$encoded',
     );
     return CheckResult.fromJson(response.data!).available;
   }
@@ -44,7 +44,7 @@ class SignUpService {
     CreateMemberRequest request,
   ) async {
     final response = await _dio.post<Map<String, dynamic>>(
-      '/v6/members',
+      '/v8/members',
       // create_member_request에서 본 toJson()으로 입력값을 Map에 담고
       // Dio에 요청 본문으로 넘김 -> POST가 실제 회원 가입 요청을 보냄
       data: request.toJson(),

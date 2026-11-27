@@ -11,20 +11,32 @@ class AuthInterceptor extends Interceptor {
   Future<void> Function(int version)? onSessionExpired;
   static const _versionKey = 'movielog.auth.sessionVersion';
 
+  bool _isProtected(RequestOptions options) {
+    final uri = options.uri;
+    if (uri.scheme != 'https' ||
+        uri.host != 'workbook.devnoco.com' ||
+        uri.port != 443) {
+      return false;
+    }
+    final path = uri.path;
+    final method = options.method.toUpperCase();
+    final memberOrRating =
+        path == '/v8/members/me' ||
+        path == '/v8/ratings' ||
+        path.startsWith('/v8/ratings/');
+    final favorites =
+        (path == '/v8/favorites' && (method == 'GET' || method == 'POST')) ||
+        (RegExp(r'^/v8/favorites/[1-9]\d*$').hasMatch(path) &&
+            (method == 'GET' || method == 'DELETE'));
+    return memberOrRating || favorites;
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final uri = options.uri;
-    final path = uri.path;
-    final isProtected =
-        uri.scheme == 'https' &&
-        uri.host == 'workbook.devnoco.com' &&
-        uri.port == 443 &&
-        (path == '/v7/members/me' ||
-            path == '/v7/ratings' ||
-            path.startsWith('/v7/ratings/'));
+    final isProtected = _isProtected(options);
 
     options.extra.remove(_versionKey);
     final version = sessionVersion?.call();

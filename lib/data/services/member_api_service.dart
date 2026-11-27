@@ -9,13 +9,13 @@ class MemberApiService {
   final Dio _dio;
 
   Future<MemberInfo> fetchMe() async {
-    final response = await _dio.get<Map<String, dynamic>>('/v7/members/me');
+    final response = await _dio.get<Map<String, dynamic>>('/v8/members/me');
     return _parseMember(response.data);
   }
 
   Future<MemberInfo> updateNickname(String nickname) async {
     final response = await _dio.patch<Map<String, dynamic>>(
-      '/v7/members/me',
+      '/v8/members/me',
       data: {'nickname': nickname},
     );
     return _parseMember(response.data);

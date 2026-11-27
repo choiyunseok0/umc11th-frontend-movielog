@@ -73,7 +73,7 @@ void main() {
 
   test('로그인 입력 오류는 세션 만료 안내로 처리하지 않는다', () async {
     final storage = _Storage();
-    final options = RequestOptions(path: '/v7/auth/login');
+    final options = RequestOptions(path: '/v8/auth/login');
     final vm = AuthViewModel(
       _AuthApi(() async {
         throw DioException(
@@ -158,7 +158,7 @@ void main() {
     final api = _MemberApi(() async {
       if (fail) {
         throw DioException(
-          requestOptions: RequestOptions(path: '/v7/members/me'),
+          requestOptions: RequestOptions(path: '/v8/members/me'),
           type: DioExceptionType.connectionError,
         );
       }
@@ -180,7 +180,7 @@ void main() {
 
   test('복원 중 만료 토큰은 삭제하고 로그아웃한다', () async {
     final storage = _Storage()..token = 'expired-test-token';
-    final options = RequestOptions(path: '/v7/members/me');
+    final options = RequestOptions(path: '/v8/members/me');
     final vm = AuthViewModel(
       _AuthApi(() async => result),
       _MemberApi(

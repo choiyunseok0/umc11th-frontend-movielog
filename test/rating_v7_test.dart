@@ -46,7 +46,7 @@ void main() {
     protected.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          expect(options.path, '/v7/ratings');
+          expect(options.path, '/v8/ratings');
           expect(options.method, 'POST');
           expect(options.headers['Authorization'], 'Bearer test-token');
           expect(options.data, {'movieId': 550, 'score': 4, 'comment': '좋아요'});
@@ -68,7 +68,7 @@ void main() {
     public.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          expect(options.path, '/v7/members/42/ratings');
+          expect(options.path, '/v8/members/42/ratings');
           expect(options.headers.containsKey('Authorization'), isFalse);
           handler.resolve(
             Response(requestOptions: options, statusCode: 200, data: [data]),
