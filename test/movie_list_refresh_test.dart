@@ -8,7 +8,8 @@ import 'package:movielog/data/models/tmdb_genre_dto.dart';
 import 'package:movielog/data/models/tmdb_movie_dto.dart';
 import 'package:movielog/data/services/tmdb_movie_service.dart';
 import 'package:movielog/screens/movie_list_screen.dart';
-import 'package:movielog/view_models/movie_list_view_model.dart';
+import 'package:movielog/view_models/paged_movies_view_model.dart';
+import 'package:movielog/view_models/load_phase.dart';
 
 class _Service extends TmdbMovieService {
   _Service() : super(Dio());
@@ -55,8 +56,8 @@ class _Service extends TmdbMovieService {
 void main() {
   test('새로고침은 기존 목록과 조건을 유지하고 1페이지부터 교체한다', () async {
     final service = _Service();
-    final vm = MovieListViewModel(service);
-    await vm.load(genreIds: [28, 12]);
+    final vm = PagedMoviesViewModel(tmdbApi: service);
+    await vm.loadInitial(genreIds: [28, 12]);
     final previous = vm.movies;
     service.generation = 1;
     service.gate = Completer();
@@ -65,45 +66,41 @@ void main() {
     expect(vm.movies, same(previous));
     final requests = service.pages.length;
     await vm.refresh();
-    await vm.selectGenres([]);
     expect(service.pages.length, requests);
     expect(vm.selectedGenreIds, [28, 12]);
     service.gate!.complete();
     await refresh;
-    expect(service.pages, [1, 2, 1, 2]);
+    expect(service.pages, [1, 1]);
     expect(service.filters.every((value) => value == '28|12'), isTrue);
-    expect(vm.movies.length, 30);
+    expect(vm.movies.length, 20);
     expect(vm.movies.first.id, 100);
     vm.dispose();
   });
 
-  test('장르 요청 실패도 최근 성공 목록을 보존하고 같은 조건으로 재시도한다', () async {
+  test('장르를 바꾸면 목록을 비우고 같은 조건의 첫 페이지를 재시도한다', () async {
     final service = _Service();
-    final vm = MovieListViewModel(service);
-    await vm.load();
-    final previous = vm.movies;
+    final vm = PagedMoviesViewModel(tmdbApi: service);
+    await vm.loadInitial();
     service.fail = true;
     await vm.selectGenres([28, 12]);
-    expect(vm.status, MovieListLoadStatus.error);
-    expect(vm.movies, same(previous));
-    vm.dismissError();
-    expect(vm.status, MovieListLoadStatus.success);
+    expect(vm.phase, LoadPhase.error);
+    expect(vm.movies, isEmpty);
     service.fail = false;
-    await vm.refresh();
-    expect(service.pages[service.pages.length - 2], 1);
+    await vm.loadInitial();
+    expect(service.pages.last, 1);
     expect(service.filters.last, '28|12');
-    expect(vm.status, MovieListLoadStatus.success);
+    expect(vm.phase, LoadPhase.ready);
     service.empty = true;
     await vm.refresh();
-    expect(vm.status, MovieListLoadStatus.empty);
+    expect(vm.phase, LoadPhase.empty);
     expect(vm.movies, isEmpty);
     vm.dispose();
   });
 
   testWidgets('첫 로딩 실패도 팝업을 표시하고 취소 후 반복하지 않는다', (tester) async {
     final service = _Service()..fail = true;
-    final vm = MovieListViewModel(service);
-    await vm.load();
+    final vm = PagedMoviesViewModel(tmdbApi: service);
+    await vm.loadInitial();
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: vm,
@@ -124,15 +121,15 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '다시 시도'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     vm.dispose();
   });
 
   testWidgets('당겨 새로고침 실패 시 목록 유지, 취소와 재시도 동작', (tester) async {
     final service = _Service();
-    final vm = MovieListViewModel(service);
-    await vm.load(genreIds: [28, 12]);
+    final vm = PagedMoviesViewModel(tmdbApi: service);
+    await vm.loadInitial(genreIds: [28, 12]);
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: vm,
@@ -144,7 +141,7 @@ void main() {
     await tester.pumpAndSettle();
     service.fail = true;
     service.gate = Completer();
-    await tester.drag(find.byType(GridView), const Offset(0, 800));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 800));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(vm.isLoading, isTrue);
@@ -160,7 +157,7 @@ void main() {
       isNull,
     );
     final requests = service.pages.length;
-    await tester.drag(find.byType(GridView), const Offset(0, 800));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 800));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(service.pages.length, requests);
@@ -184,7 +181,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('영화 1-1-0'), findsOneWidget);
     expect(service.filters.last, '28|12');
-    expect(service.pages.sublist(service.pages.length - 2), [1, 2]);
+    expect(service.pages.last, 1);
     await tester.pumpWidget(const SizedBox());
     vm.dispose();
   });

@@ -26,7 +26,7 @@ import '../data/services/tmdb_movie_service.dart';
 import '../data/models/tmdb_movie_dto.dart';
 import '../view_models/movie_home_view_model.dart';
 
-import '../view_models/movie_list_view_model.dart';
+import '../view_models/paged_movies_view_model.dart';
 import '../screens/home_screen.dart';
 import '../screens/main_screen.dart';
 import '../screens/movie_detail_screen.dart';
@@ -107,7 +107,6 @@ abstract final class AppRouter {
           ),
           StatefulShellBranch(
             routes: [
-              //// 2-1. app_router.dart : 영화 목록 ViewModel 생성 (movie_list_view_model.dart)
               //// 영화 탭의 경로인 '/movies'에서 시작
               GoRoute(
                 path: moviesPath,
@@ -124,9 +123,9 @@ abstract final class AppRouter {
 
                   return ChangeNotifierProvider(
                     // 공통 Service를 전달해 영화 목록 ViewModel을 만듬
-                    create: (context) =>
-                        MovieListViewModel(context.read<TmdbMovieService>())
-                          ..load(genreIds: genres),
+                    create: (context) => PagedMoviesViewModel(
+                      tmdbApi: context.read<TmdbMovieService>(),
+                    )..loadInitial(genreIds: genres),
                     child: MovieListScreen(selectedGenres: genres),
                   );
                 },

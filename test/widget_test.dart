@@ -150,7 +150,7 @@ void main() {
     AppRouter.router.go('/movies');
     await tester.pumpAndSettle();
 
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
     expect(find.text('별빛 아래 우리'), findsOneWidget);
 
     await tester.tap(find.byTooltip('장르 필터'));
