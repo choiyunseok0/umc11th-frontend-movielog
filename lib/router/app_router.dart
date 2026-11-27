@@ -1,3 +1,4 @@
+import '../screens/movie_search_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../view_models/favorites_view_model.dart';
 import '../core/session/session_guard.dart';
@@ -216,6 +217,18 @@ abstract final class AppRouter {
             child: const MyRatingsScreen(),
           );
         },
+      ),
+      GoRoute(
+        path: '$moviesPath/search',
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) =>
+              PagedMoviesViewModel(tmdbApi: context.read<TmdbMovieService>()),
+          child: MovieSearchScreen(
+            onOpenMovie: (movie) async {
+              await context.push('/movies/${movie.id}', extra: movie);
+            },
+          ),
+        ),
       ),
       GoRoute(
         path: '$moviesPath/:movieId',

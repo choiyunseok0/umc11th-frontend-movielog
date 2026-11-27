@@ -23,6 +23,7 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
   String? errorMessage;
   String? loadMoreError;
   int _requestGeneration = 0;
+  String _query = '';
 
   bool get isLoading => phase == LoadPhase.loading;
   bool get hasMore => nextPage <= totalPages && nextPage <= maxTmdbPage;
@@ -31,9 +32,12 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
 
   Future<void> loadInitial({
     List<int>? genreIds,
+    String? query,
     bool keepMovies = false,
   }) async {
-    if (isDisposed) return;
+    if (isDisposed || (query != null && query.trim().isEmpty)) return;
+    _query = query?.trim() ?? '';
+    final requestedQuery = _query;
     final previousNextPage = nextPage;
     final previousTotalPages = totalPages;
     final generation = ++_requestGeneration;
@@ -50,12 +54,12 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
     notifyIfAlive();
 
     try {
-      if (genres.isEmpty) {
+      if (requestedQuery.isEmpty && genres.isEmpty) {
         final result = await tmdbApi.fetchGenres();
         if (!_canApply(generation)) return;
         genres = List.unmodifiable(result);
       }
-      final page = await _fetchPage(1, requestedGenres);
+      final page = await _fetchPage(1, requestedGenres, requestedQuery);
       if (!_canApply(generation)) return;
       movies = _dedupe(page.results, const []);
       _advancePage(page);
@@ -67,7 +71,9 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
         totalPages = previousTotalPages;
       }
       phase = LoadPhase.error;
-      errorMessage = '영화를 불러오지 못했어요. 다시 시도해 주세요.';
+      errorMessage = requestedQuery.isEmpty
+          ? '영화를 불러오지 못했어요. 다시 시도해 주세요.'
+          : '검색 결과를 불러오지 못했어요. 다시 시도해 주세요.';
     } finally {
       if (_canApply(generation)) {
         isRefreshing = false;
@@ -82,12 +88,17 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
     }
     final generation = _requestGeneration;
     final pageToLoad = nextPage;
+    final requestedQuery = _query;
     final requestedGenres = selectedGenreIds;
     isLoadingMore = true;
     loadMoreError = null;
     notifyIfAlive();
     try {
-      final page = await _fetchPage(pageToLoad, requestedGenres);
+      final page = await _fetchPage(
+        pageToLoad,
+        requestedGenres,
+        requestedQuery,
+      );
       if (!_canApply(generation)) return;
       movies = [...movies, ..._dedupe(page.results, movies)];
       _advancePage(page);
@@ -102,11 +113,17 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
     }
   }
 
-  Future<TmdbMoviePageDto> _fetchPage(int page, List<int> genreIds) async {
-    final result = await tmdbApi.discoverMovies(
-      page: page,
-      withGenres: genreIds.isEmpty ? null : genreIds.join('|'),
-    );
+  Future<TmdbMoviePageDto> _fetchPage(
+    int page,
+    List<int> genreIds,
+    String query,
+  ) async {
+    final result = query.isNotEmpty
+        ? await tmdbApi.searchMovies(page: page, query: query)
+        : await tmdbApi.discoverMovies(
+            page: page,
+            withGenres: genreIds.isEmpty ? null : genreIds.join('|'),
+          );
     if (result.page != page || result.totalPages < 0) {
       throw const FormatException('영화 페이지 정보가 올바르지 않습니다.');
     }
@@ -128,7 +145,7 @@ class PagedMoviesViewModel extends ChangeNotifier with SafeNotify {
 
   Future<void> refresh() async {
     if (isDisposed || isLoading || isLoadingMore) return;
-    await loadInitial(keepMovies: true);
+    await loadInitial(keepMovies: true, query: _query.isEmpty ? null : _query);
   }
 
   Future<void> selectGenres(List<int> ids) async {

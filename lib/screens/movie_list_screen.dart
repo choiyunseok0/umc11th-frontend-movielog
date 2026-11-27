@@ -193,6 +193,11 @@ class _MovieListScreenState extends State<MovieListScreen> {
             ),
             actions: [
               IconButton(
+                tooltip: '영화 검색',
+                onPressed: () => context.push('/movies/search'),
+                icon: const Icon(Icons.search),
+              ),
+              IconButton(
                 onPressed: vm.isLoading || vm.genres.isEmpty
                     ? null
                     : _openGenreFilter,
