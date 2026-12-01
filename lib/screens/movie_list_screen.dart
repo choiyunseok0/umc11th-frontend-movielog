@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../view_models/movie_list_view_model.dart';
+import '../view_models/paged_movies_view_model.dart';
+import '../view_models/load_phase.dart';
+import '../widgets/movie_page_footer.dart';
 import '../widgets/genre_filter_sheet.dart';
 import '../widgets/movie_card.dart';
 
@@ -20,8 +22,8 @@ class _MovieListScreenState extends State<MovieListScreen> {
   bool _errorDialogOpen = false;
   bool _errorHandled = false;
 
-  void _checkError(MovieListViewModel vm) {
-    if (vm.status != MovieListLoadStatus.error) {
+  void _checkError(PagedMoviesViewModel vm) {
+    if (vm.phase != LoadPhase.error) {
       _errorHandled = false;
       return;
     }
@@ -29,7 +31,7 @@ class _MovieListScreenState extends State<MovieListScreen> {
     _errorHandled = true;
     _errorDialogOpen = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || vm.status != MovieListLoadStatus.error) {
+      if (!mounted || vm.phase != LoadPhase.error) {
         _errorDialogOpen = false;
         return;
       }
@@ -144,16 +146,16 @@ class _MovieListScreenState extends State<MovieListScreen> {
     if (!listEquals(widget.selectedGenres, oldWidget.selectedGenres)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final vm = context.read<MovieListViewModel>();
+        final vm = context.read<PagedMoviesViewModel>();
         if (!listEquals(widget.selectedGenres, vm.selectedGenreIds)) {
-          vm.load(genreIds: widget.selectedGenres);
+          vm.loadInitial(genreIds: widget.selectedGenres);
         }
       });
     }
   }
 
   Future<void> _openGenreFilter() async {
-    final vm = context.read<MovieListViewModel>();
+    final vm = context.read<PagedMoviesViewModel>();
     if (vm.isLoading) return;
     final ids = await showModalBottomSheet<List<int>>(
       context: context,
@@ -177,7 +179,7 @@ class _MovieListScreenState extends State<MovieListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<MovieListViewModel>(
+    return Consumer<PagedMoviesViewModel>(
       builder: (context, vm, child) {
         _checkError(vm);
         return Scaffold(
@@ -190,6 +192,11 @@ class _MovieListScreenState extends State<MovieListScreen> {
               ),
             ),
             actions: [
+              IconButton(
+                tooltip: '영화 검색',
+                onPressed: () => context.push('/movies/search'),
+                icon: const Icon(Icons.search),
+              ),
               IconButton(
                 onPressed: vm.isLoading || vm.genres.isEmpty
                     ? null
@@ -210,34 +217,34 @@ class _MovieListScreenState extends State<MovieListScreen> {
     );
   }
 
-  Widget _buildBody(MovieListViewModel vm) {
+  Widget _buildBody(PagedMoviesViewModel vm) {
     if (vm.movies.isNotEmpty &&
-        (vm.status == MovieListLoadStatus.success ||
-            vm.status == MovieListLoadStatus.error ||
+        (vm.phase == LoadPhase.ready ||
+            vm.phase == LoadPhase.error ||
             vm.isRefreshing)) {
       return _buildMovieList(vm);
     }
-    switch (vm.status) {
-      case MovieListLoadStatus.idle:
-      case MovieListLoadStatus.loading:
+    switch (vm.phase) {
+      case LoadPhase.idle:
+      case LoadPhase.loading:
         return const Center(child: CircularProgressIndicator());
-      case MovieListLoadStatus.error:
+      case LoadPhase.error:
         return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(vm.message!),
+              Text(vm.errorMessage!),
               TextButton(
                 onPressed: () {
                   _errorHandled = false;
-                  vm.load();
+                  vm.loadInitial();
                 },
                 child: const Text('다시 시도'),
               ),
             ],
           ),
         );
-      case MovieListLoadStatus.empty:
+      case LoadPhase.empty:
         return RefreshIndicator(
           onRefresh: vm.refresh,
           child: ListView(
@@ -248,41 +255,48 @@ class _MovieListScreenState extends State<MovieListScreen> {
             ],
           ),
         );
-      case MovieListLoadStatus.success:
+      case LoadPhase.ready:
         return _buildMovieList(vm);
     }
   }
 
-  Widget _buildMovieList(MovieListViewModel vm) {
+  Widget _buildMovieList(PagedMoviesViewModel vm) {
     return RefreshIndicator(
       onRefresh: vm.refresh,
       notificationPredicate: (notification) =>
-          !vm.isLoading && notification.depth == 0,
-      child: GridView.builder(
+          !vm.isLoading && !vm.isLoadingMore && notification.depth == 0,
+      child: CustomScrollView(
         physics: vm.isLoading
             ? const NeverScrollableScrollPhysics()
             : const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        itemCount: vm.movies.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 24,
-          childAspectRatio: 0.5,
-        ),
-        itemBuilder: (context, index) {
-          final movie = vm.movies[index];
-          return MovieCard.tmdb(
-            movie: movie,
-            imageAspectRatio: 0.65,
-            compact: true,
-            showRating: true,
-            ratingOverlay: true,
-            onTap: vm.isLoading
-                ? () {}
-                : () => context.push('/movies/${movie.id}', extra: movie),
-          );
-        },
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 24,
+                childAspectRatio: 0.5,
+              ),
+              delegate: SliverChildBuilderDelegate((context, index) {
+                final movie = vm.movies[index];
+                return MovieCard.tmdb(
+                  movie: movie,
+                  imageAspectRatio: 0.65,
+                  compact: true,
+                  showRating: true,
+                  ratingOverlay: true,
+                  onTap: vm.isLoading
+                      ? () {}
+                      : () => context.push('/movies/${movie.id}', extra: movie),
+                );
+              }, childCount: vm.movies.length),
+            ),
+          ),
+          if (vm.phase == LoadPhase.ready)
+            SliverToBoxAdapter(child: MoviePageFooter(vm: vm)),
+        ],
       ),
     );
   }

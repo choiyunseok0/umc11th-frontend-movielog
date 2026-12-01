@@ -15,6 +15,8 @@ class MovieCard extends StatelessWidget {
     this.ratingOverlay = false,
     this.showMetadata = true,
     this.rank,
+    this.horizontal = false,
+    this.caption,
   }) : tmdbMovie = null;
 
   const MovieCard.tmdb({
@@ -27,6 +29,8 @@ class MovieCard extends StatelessWidget {
     this.ratingOverlay = false,
     this.showMetadata = true,
     this.rank,
+    this.horizontal = false,
+    this.caption,
   }) : tmdbMovie = movie,
        movie = null;
 
@@ -39,17 +43,93 @@ class MovieCard extends StatelessWidget {
   final bool ratingOverlay;
   final bool showMetadata;
   final int? rank;
+  final bool horizontal;
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-   // 8. movie_card.dart, movie_poster.dart — 카드 완성
+    // 8. movie_card.dart, movie_poster.dart — 카드 완성
     final title = tmdbMovie?.title ?? movie!.title;
     final rating = tmdbMovie?.ratingOutOfFive ?? movie!.averageRating;
     final metadata = tmdbMovie != null
         ? tmdbMovie!.releaseDate
         : '${movie!.year} · ${movie!.genre}';
+
+    if (horizontal) {
+      return Semantics(
+        button: true,
+        label: '$title 상세 보기',
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Color(0xFFD8D0E3)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 76,
+                    height: 112,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: tmdbMovie != null
+                          ? MoviePoster(url: tmdbMovie!.posterUrl, title: title)
+                          : Image.asset(movie!.posterAsset, fit: BoxFit.cover),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            metadata.isEmpty ? '개봉일 정보 없음' : metadata,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                          if (caption != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              caption!,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Semantics(
       button: true,

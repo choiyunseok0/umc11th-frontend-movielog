@@ -8,7 +8,6 @@ class TmdbMovieService {
 
   final Dio _dio;
 
-
   // 4. tmdb_movie_service.dart  : TMDB 요청  (5.tmdb_movie_dto.dart)
   Future<TmdbMoviePageDto> fetchPopular({int page = 1}) async {
     // 공통 Client로 인기 영화 API를 호출한다
@@ -20,8 +19,6 @@ class TmdbMovieService {
     // 서버의 JSON으로 된 응답을 DTO로 변환해 ViewModel에 돌려줌
     return TmdbMoviePageDto.fromJson(response.data!);
   }
-
-
 
   ////2-6. tmdb_movie_service.dart — Discover API 호출 (2-7.tmdb_movie_dto.dart)
   Future<TmdbMoviePageDto> discoverMovies({
@@ -43,6 +40,24 @@ class TmdbMovieService {
       },
     );
     // 응답 JSON을 페이지 DTO로 변환해 반환한다
+    return TmdbMoviePageDto.fromJson(response.data!);
+  }
+
+  Future<TmdbMoviePageDto> searchMovies({
+    required int page,
+    required String query,
+  }) async {
+    final text = query.trim();
+    if (text.isEmpty) throw ArgumentError('검색어를 입력해 주세요.');
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/search/movie',
+      queryParameters: {
+        'query': text,
+        'page': page,
+        'language': 'ko-KR',
+        'include_adult': false,
+      },
+    );
     return TmdbMoviePageDto.fromJson(response.data!);
   }
 

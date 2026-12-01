@@ -1,8 +1,9 @@
+import '../view_models/favorite_detail_view_model.dart';
+import '../widgets/favorite_button.dart';
 // 평점 팝업을 열고, 저장에 성공하면 영화 상세화면에 결과를 보여주는 파일
 
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import '../view_models/movie_detail_view_model.dart';
@@ -23,7 +24,13 @@ class MovieDetailScreen extends StatefulWidget {
 }
 
 class _MovieDetailScreenState extends State<MovieDetailScreen> {
-  bool _isFavorite = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<FavoriteDetailViewModel?>()?.load();
+    });
+  }
 
   Future<void> _openRatingDialog() async {
     final vm = context.read<MovieDetailViewModel?>();
@@ -54,21 +61,9 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         .showSnackBar(const SnackBar(content: Text('평점을 저장했습니다.')));
   }
 
-  void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(_isFavorite ? '즐겨찾기에 추가했습니다.' : '즐겨찾기에서 삭제했습니다.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final favorite = context.watch<FavoriteDetailViewModel?>();
     final savedRating = context.watch<MovieDetailViewModel?>()?.rating;
     final tmdbMovie = widget.tmdbMovie;
     final movie = tmdbMovie == null ? findMovieById(widget.movieId) : null;
@@ -92,62 +87,65 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       appBar: AppBar(
         centerTitle: true,
         title: Text(
-          'Cinema Archive',
+          '영화 상세',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.w700,
           ),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            tooltip: '공유',
-            icon: SvgPicture.asset(
-              'assets/icons/share.svg',
-              width: 22,
-              height: 22,
-              colorFilter: ColorFilter.mode(
-                Theme.of(context).colorScheme.onSurface,
-                BlendMode.srcIn,
-              ),
+        backgroundColor: const Color(0xFFFFFCFA),
+        surfaceTintColor: Colors.transparent,
+      ),
+      backgroundColor: const Color(0xFFFFFCFA),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: AspectRatio(
+              aspectRatio: 1.56,
+              child: tmdbMovie != null
+                  ? MoviePoster(url: tmdbMovie.posterUrl, title: title)
+                  : Image.asset(
+                      movie!.posterAsset,
+                      fit: BoxFit.cover,
+                      semanticLabel: '$title 포스터',
+                    ),
             ),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      bottomNavigationBar: _DetailActionBar(
-        isFavorite: _isFavorite,
-        hasRating: savedRating != null,
-        onFavoritePressed: _toggleFavorite,
-        // 1. '평점 남기기' 버튼을 입력창에 연결함
-        // 버튼을 누르면 -> MovieDetailviewModel을 가져옴 -> 별점과 코멘트 입력창이 열림 -> VM없으면 TMDB 영화에서 평점으 남기거나 회원가입을 완료하라는 안내를 띄움
-        onRatingPressed: _openRatingDialog,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          AspectRatio(
-            aspectRatio: 1.05,
-            child: tmdbMovie != null
-                ? MoviePoster(url: tmdbMovie.posterUrl, title: title)
-                : Image.asset(
-                    movie!.posterAsset,
-                    fit: BoxFit.cover,
-                    semanticLabel: '$title 포스터',
-                  ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            padding: const EdgeInsets.only(top: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 8),
-                Text(
-                  metadata,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            metadata,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (context.read<FavoriteDetailViewModel?>() != null)
+                      const FavoriteButton(),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -189,16 +187,49 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                         )
                         .toList(),
                   ),
-                const SizedBox(height: 24),
-                const Divider(),
-                const SizedBox(height: 20),
-                Text('시놉시스', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 8),
+                const SizedBox(height: 28),
                 Text(
                   overview.isEmpty ? '줄거리 정보가 없습니다.' : overview,
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(height: 1.65),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.8,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
+                const SizedBox(height: 40),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    onPressed: _openRatingDialog,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(savedRating == null ? '평점 남기기' : '다시 선택하기'),
+                  ),
+                ),
+                if (favorite?.errorMessage case final message?) ...[
+                  const SizedBox(height: 28),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1ED),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      message,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
                 if (savedRating != null) ...[
                   const SizedBox(height: 24),
                   Text(
@@ -211,80 +242,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DetailActionBar extends StatelessWidget {
-  const _DetailActionBar({
-    required this.isFavorite,
-    required this.hasRating,
-    required this.onFavoritePressed,
-    required this.onRatingPressed,
-  });
-
-  final bool isFavorite;
-  final bool hasRating;
-  final VoidCallback onFavoritePressed;
-  final VoidCallback onRatingPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Tooltip(
-                  message: isFavorite ? '즐겨찾기 삭제' : '즐겨찾기 추가',
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: onFavoritePressed,
-                      style: OutlinedButton.styleFrom(
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.all(Radius.circular(24)),
-                        ),
-                      ),
-                      icon: Icon(
-                        isFavorite
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                      ),
-                      label: const Text('즐겨찾기'),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: ElevatedButton.icon(
-                    onPressed: onRatingPressed,
-                    style: ElevatedButton.styleFrom(
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(24)),
-                      ),
-                    ),
-                    icon: const Icon(Icons.rate_review_outlined),
-                    label: Text(hasRating ? '다시 선택하기' : '평점 남기기'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

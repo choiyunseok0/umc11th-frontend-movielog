@@ -16,7 +16,7 @@ class RatingApiService {
 
   Future<RatingDto> createRating(CreateRatingRequest request) async {
     final response = await _authDio.post<Map<String, dynamic>>(
-      '/v7/ratings',
+      '/v8/ratings',
       data: request.toJson(),
     );
     if (response.statusCode != 201 || response.data == null) {
@@ -38,7 +38,7 @@ class RatingApiService {
       throw ArgumentError('별점은 1~5 사이 정수여야 합니다.');
     }
     final response = await _authDio.patch<Map<String, dynamic>>(
-      '/v7/ratings/$ratingId',
+      '/v8/ratings/$ratingId',
       data: {'score': score, 'comment': comment},
     );
     if (response.statusCode != 200 || response.data == null) {
@@ -53,7 +53,7 @@ class RatingApiService {
 
   Future<void> deleteRating(int ratingId) async {
     final response = await _authDio.delete<Map<String, dynamic>>(
-      '/v7/ratings/$ratingId',
+      '/v8/ratings/$ratingId',
     );
     final data = response.data;
     if (response.statusCode != 200 ||
@@ -83,13 +83,13 @@ class RatingApiService {
       if (StudyCapture.ratings == 'empty') return [];
       if (StudyCapture.ratings == 'error') {
         throw DioException(
-          requestOptions: RequestOptions(path: '/v7/members/$memberId/ratings'),
+          requestOptions: RequestOptions(path: '/v8/members/$memberId/ratings'),
           type: DioExceptionType.connectionError,
         );
       }
     }
     final response = await _publicDio.get<List<dynamic>>(
-      '/v7/members/$memberId/ratings',
+      '/v8/members/$memberId/ratings',
     );
     return response.data!
         .map((item) => RatingDto.fromJson(item as Map<String, dynamic>))

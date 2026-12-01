@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byType(FeaturedMovieCard));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cinema Archive'), findsOneWidget);
+    expect(find.text('영화 상세'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text(featuredMovie.title), findsOneWidget);
@@ -150,7 +150,7 @@ void main() {
     AppRouter.router.go('/movies');
     await tester.pumpAndSettle();
 
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
     expect(find.text('별빛 아래 우리'), findsOneWidget);
 
     await tester.tap(find.byTooltip('장르 필터'));
@@ -210,20 +210,13 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('영화 상세에서 즐겨찾기 결과를 표시한다', (tester) async {
+  testWidgets('Mock 영화 상세는 영화 정보를 표시한다', (tester) async {
     await tester.pumpWidget(_testApp());
     AppRouter.router.go('/movies/1');
     await tester.pumpAndSettle();
-
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('4.5 / 5'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('즐겨찾기 추가'));
-    await tester.pump();
-    expect(find.text('즐겨찾기에 추가했습니다.'), findsOneWidget);
-    expect(find.byTooltip('즐겨찾기 삭제'), findsOneWidget);
-
     AppRouter.router.go('/start');
     await tester.pumpAndSettle();
   });
@@ -433,7 +426,7 @@ class _TestSignUpService extends SignUpService {
     CreateMemberRequest request,
   ) async {
     if (_calls++ == 0) {
-      final options = RequestOptions(path: '/v6/members');
+      final options = RequestOptions(path: '/v8/members');
       throw DioException(
         requestOptions: options,
         response: Response(

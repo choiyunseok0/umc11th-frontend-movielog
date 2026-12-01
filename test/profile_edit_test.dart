@@ -58,7 +58,7 @@ void main() {
   });
 
   test('중복 오류는 입력칸에 표시하고 편집하면 초기화한다', () async {
-    final options = RequestOptions(path: '/v7/members/me');
+    final options = RequestOptions(path: '/v8/members/me');
     final service = _MemberApi(
       (_) async => throw DioException(
         requestOptions: options,

@@ -69,7 +69,7 @@ void main() {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           requests.add('${options.method} ${options.path}');
-          expect(options.path, '/v7/ratings/12');
+          expect(options.path, '/v8/ratings/12');
           if (options.method == 'PATCH') {
             expect(options.data, {'score': 5, 'comment': null});
             handler.resolve(
@@ -132,18 +132,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('별점 5 / 5'), findsOneWidget);
     expect(find.text('기존 코멘트'), findsNothing);
-    expect(requests, ['PATCH /v7/ratings/12']);
+    expect(requests, ['PATCH /v8/ratings/12']);
     await tester.tap(find.byTooltip('평점 삭제'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('취소'));
     await tester.pumpAndSettle();
-    expect(requests, ['PATCH /v7/ratings/12']);
+    expect(requests, ['PATCH /v8/ratings/12']);
     await tester.tap(find.byTooltip('평점 삭제'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, '삭제'));
     await tester.pumpAndSettle();
     expect(find.text('현재 로그인 후 등록한 평점이 없어요.'), findsOneWidget);
-    expect(requests, ['PATCH /v7/ratings/12', 'DELETE /v7/ratings/12']);
+    expect(requests, ['PATCH /v8/ratings/12', 'DELETE /v8/ratings/12']);
     await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();
     session.dispose();

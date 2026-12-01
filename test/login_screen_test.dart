@@ -62,7 +62,7 @@ void main() {
       tester.widget<MovieLogButton>(find.byType(MovieLogButton)).isLoading,
       isTrue,
     );
-    final options = RequestOptions(path: '/v7/auth/login');
+    final options = RequestOptions(path: '/v8/auth/login');
     api.response.completeError(
       DioException(
         requestOptions: options,

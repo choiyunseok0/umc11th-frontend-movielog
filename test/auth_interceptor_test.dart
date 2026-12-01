@@ -63,7 +63,7 @@ void main() {
       await bothRequested.future;
       return _error(401, 'AUTH401_4');
     });
-    final requests = ['/v7/members/me', '/v7/ratings'].map((path) async {
+    final requests = ['/v8/members/me', '/v8/ratings'].map((path) async {
       try {
         await dio.get<dynamic>(path);
       } on DioException {
@@ -89,13 +89,13 @@ void main() {
       ),
     );
     dio.httpClientAdapter = _Adapter((options) async {
-      if (options.path == '/v7/auth/login') {
+      if (options.path == '/v8/auth/login') {
         expect(options.headers.containsKey('Authorization'), isFalse);
         return _error(401, 'AUTH401_4');
       }
       return _error(403, 'RATING403_1');
     });
-    for (final path in ['/v7/ratings/1', '/v7/auth/login']) {
+    for (final path in ['/v8/ratings/1', '/v8/auth/login']) {
       await expectLater(dio.get<dynamic>(path), throwsA(isA<DioException>()));
     }
     expect(expired, 0);
@@ -122,7 +122,7 @@ void main() {
       return response.future;
     });
     final request = expectLater(
-      dio.get<dynamic>('/v7/members/me'),
+      dio.get<dynamic>('/v8/members/me'),
       throwsA(isA<DioException>()),
     );
     await requested.future;
@@ -131,5 +131,102 @@ void main() {
     await request;
     expect(expired, 0);
     dio.close();
+  });
+  test('v8 즐겨찾기 보호 경로에만 JWT를 붙인다', () async {
+    final cases = [
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/favorites',
+        protected: true,
+      ),
+      (
+        method: 'POST',
+        url: 'https://workbook.devnoco.com/v8/favorites',
+        protected: true,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/favorites/550',
+        protected: true,
+      ),
+      (
+        method: 'DELETE',
+        url: 'https://workbook.devnoco.com/v8/favorites/550',
+        protected: true,
+      ),
+      (
+        method: 'PATCH',
+        url: 'https://workbook.devnoco.com/v8/favorites/550',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/favorites/0',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/favorites/abc',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/members/1/ratings',
+        protected: false,
+      ),
+      (
+        method: 'POST',
+        url: 'https://workbook.devnoco.com/v8/auth/login',
+        protected: false,
+      ),
+      (
+        method: 'POST',
+        url: 'https://workbook.devnoco.com/v8/members',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com/v8/members/email/test',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://api.themoviedb.org/v8/favorites',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'http://workbook.devnoco.com/v8/favorites',
+        protected: false,
+      ),
+      (
+        method: 'GET',
+        url: 'https://workbook.devnoco.com:444/v8/favorites',
+        protected: false,
+      ),
+    ];
+    for (final entry in cases) {
+      final dio = Dio();
+      dio.interceptors.add(AuthInterceptor(_Storage()));
+      dio.httpClientAdapter = _Adapter((options) async {
+        expect(
+          options.headers['Authorization'],
+          entry.protected ? 'Bearer test-token' : isNull,
+          reason: '${entry.method} ${entry.url}',
+        );
+        return ResponseBody.fromString(
+          '{}',
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      });
+      await dio.request<dynamic>(
+        entry.url,
+        options: Options(method: entry.method),
+      );
+      dio.close();
+    }
   });
 }
