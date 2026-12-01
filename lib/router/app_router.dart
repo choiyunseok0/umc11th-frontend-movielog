@@ -1,3 +1,6 @@
+import '../screens/about_screen.dart';
+import '../view_models/about_view_model.dart';
+import '../data/services/app_info_service.dart';
 import '../screens/movie_search_screen.dart';
 import '../screens/favorites_screen.dart';
 import '../view_models/favorites_view_model.dart';
@@ -142,6 +145,13 @@ abstract final class AppRouter {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AboutScreen.routePath,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (_) => AboutViewModel(AppInfoService())..load(),
+          child: const AboutScreen(),
+        ),
       ),
       GoRoute(
         path: '$myPagePath/profile/edit',
