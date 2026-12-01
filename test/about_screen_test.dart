@@ -56,7 +56,7 @@ void main() {
     expect(find.text('버전 2.3.4 (17)'), findsOneWidget);
     expect(
       find.text(
-        'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+        'This product uses the TMDB API\nbut is not endorsed or certified\nby TMDB.',
       ),
       findsOneWidget,
     );

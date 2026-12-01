@@ -14,16 +14,23 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final versionLabel = context.watch<AboutViewModel>().versionLabel;
+    const background = Color(0xFFFDFCF8);
     return Scaffold(
+      backgroundColor: background,
       appBar: AppBar(
+        backgroundColor: background,
         title: Text(
           '앱 정보',
-          style: AppTextStyles.titleMedium.copyWith(color: AppColors.primary),
+          style: AppTextStyles.titleMedium.copyWith(
+            color: AppColors.primary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         centerTitle: true,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 48, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 56, 24, 32),
         children: [
           Center(
             child: Image.asset(
@@ -36,17 +43,20 @@ class AboutScreen extends StatelessWidget {
           Text(
             'MovieLog',
             textAlign: TextAlign.center,
-            style: AppTextStyles.titleLarge,
+            style: AppTextStyles.titleLarge.copyWith(
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
             '버전 $versionLabel',
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.outline),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.outline),
           ),
           const SizedBox(height: 36),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             decoration: BoxDecoration(
               border: Border.all(color: AppColors.inputBorder),
               borderRadius: BorderRadius.circular(12),
@@ -58,6 +68,8 @@ class AboutScreen extends StatelessWidget {
                   '영화 정보 · TMDB',
                   style: AppTextStyles.titleMedium.copyWith(
                     color: AppColors.primary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -66,47 +78,40 @@ class AboutScreen extends StatelessWidget {
                   width: 120,
                   semanticsLabel: 'TMDB 로고',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Text(
-                  'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+                  'This product uses the TMDB API\nbut is not endorsed or certified\nby TMDB.',
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.outline,
+                    height: 1.75,
                   ),
-                ),
-                const SizedBox(height: 10),
-                SelectableText(
-                  'https://www.themoviedb.org',
-                  style: AppTextStyles.bodySmall,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 28),
-          Text('오픈소스 라이선스', style: AppTextStyles.titleMedium),
-          const SizedBox(height: 16),
+          const SizedBox(height: 36),
           Text(
-            'Manrope · Material Icons',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.outline),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: 'MovieLog',
-              ),
-              child: Text(
-                'Flutter/패키지 라이선스 보기',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.primary,
-                ),
-              ),
+            '오픈소스 라이선스',
+            style: AppTextStyles.titleMedium.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 16),
+          GestureDetector(
+            onTap: () =>
+                showLicensePage(context: context, applicationName: 'MovieLog'),
+            child: Text(
+              'Manrope · Material Icons',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.outline,
+              ),
+            ),
+          ),
+          const SizedBox(height: 36),
           Text(
             '영화 데이터·이미지 출처를 확인합니다.',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.outline),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.outline),
           ),
         ],
       ),
