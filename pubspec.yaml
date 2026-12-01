@@ -119,7 +119,8 @@ flutter_launcher_icons:
 
 flutter_native_splash:
   color: "#FAF9F5"
-  image: assets/icon/app_icon.png
+  image: assets/icon/launch_splash.png
   web: false
   android_12:
     color: "#FAF9F5"
+    image: assets/icon/launch_splash.png
