@@ -43,12 +43,55 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<FavoritesViewModel>();
     return Scaffold(
-      appBar: AppBar(title: const Text('내 즐겨찾기'), centerTitle: true),
+      backgroundColor: const Color(0xFFFFFCFA),
+      appBar: AppBar(
+        title: Text(
+          '내 즐겨찾기',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: const Color(0xFFFFFCFA),
+        surfaceTintColor: Colors.transparent,
+      ),
       body: SafeArea(
         child: switch (vm.phase) {
           LoadPhase.idle ||
           LoadPhase.loading => const Center(child: CircularProgressIndicator()),
-          LoadPhase.empty => const Center(child: Text('아직 즐겨찾기한 영화가 없습니다.')),
+          LoadPhase.empty => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.bookmark_border,
+                    size: 36,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 32),
+                  Text(
+                    '아직 즐겨찾기한 영화가 없습니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '영화 상세에서 북마크를 눌러보세요.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           LoadPhase.error => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -56,11 +99,22 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    vm.errorMessage ?? '조회 오류입니다.',
+                    '즐겨찾기를 불러오지 못했습니다.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  MovieLogButton(label: '다시 시도', onPressed: vm.refresh),
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: 228,
+                    child: MovieLogButton(
+                      width: double.infinity,
+                      label: '다시 시도',
+                      onPressed: vm.refresh,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -71,7 +125,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               itemCount: vm.items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 24),
+              separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 final item = vm.items[index];
                 final movie = item.movie;
@@ -98,8 +152,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 }
                 return MovieCard.tmdb(
                   movie: movie,
-                  compact: true,
-                  showRating: true,
+                  horizontal: true,
+                  caption: '즐겨찾기한 영화',
                   onTap: () => _openMovie(movie),
                 );
               },

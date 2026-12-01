@@ -27,19 +27,27 @@ class FavoriteButton extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 62,
-          height: 56,
+        Container(
+          width: 64,
+          height: 72,
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xFFD8D0E3)),
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: busy
-              ? const Center(
+              ? Center(
                   child: SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    dimension: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
                 )
               : IconButton(
                   tooltip: vm.isFavorite ? '즐겨찾기 해제' : '즐겨찾기 등록',
                   color: Theme.of(context).colorScheme.primary,
+                  iconSize: 30,
                   onPressed: vm.hasLoadedStatus && vm.isCurrent
                       ? () => _toggle(context, vm)
                       : null,
@@ -48,7 +56,15 @@ class FavoriteButton extends StatelessWidget {
                   ),
                 ),
         ),
-        const Text('즐겨찾기'),
+        const SizedBox(height: 8),
+        Text(
+          '즐겨찾기',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
         if (vm.errorMessage != null && !vm.hasLoadedStatus) ...[
           const SizedBox(height: 4),
           const Text('확인 실패', style: TextStyle(fontSize: 12)),

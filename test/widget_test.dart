@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.byType(FeaturedMovieCard));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cinema Archive'), findsOneWidget);
+    expect(find.text('영화 상세'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text(featuredMovie.title), findsOneWidget);

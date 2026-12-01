@@ -48,38 +48,59 @@ class _MovieSearchScreenState extends State<MovieSearchScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<PagedMoviesViewModel>();
     return Scaffold(
-      appBar: AppBar(title: const Text('영화 검색'), centerTitle: true),
+      backgroundColor: const Color(0xFFFFFCFA),
+      appBar: AppBar(
+        title: Text(
+          '영화 검색',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: const Color(0xFFFFFCFA),
+        surfaceTintColor: Colors.transparent,
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('movieSearchQuery'),
-                      controller: _text,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        labelText: '검색어',
-                        errorText: _inputError,
-                      ),
-                      onSubmitted: _submit,
-                      onChanged: (_) {
-                        if (_inputError != null) {
-                          setState(() => _inputError = null);
-                        }
-                      },
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              child: TextField(
+                key: const Key('movieSearchQuery'),
+                controller: _text,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: '검색어를 입력해 주세요.',
+                  errorText: _inputError,
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFD8D0E3)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFD8D0E3)),
+                  ),
+                  suffixIcon: Tooltip(
+                    message: '검색 실행',
+                    child: TextButton(
+                      onPressed: () => _submit(_text.text),
+                      child: const Text('검색'),
                     ),
                   ),
-                  IconButton(
-                    tooltip: '검색 실행',
-                    onPressed: () => _submit(_text.text),
-                    icon: const Icon(Icons.search),
-                  ),
-                ],
+                ),
+                onSubmitted: _submit,
+                onChanged: (_) {
+                  if (_inputError != null) {
+                    setState(() => _inputError = null);
+                  }
+                },
               ),
             ),
             Expanded(child: _results(vm)),
@@ -93,7 +114,15 @@ class _MovieSearchScreenState extends State<MovieSearchScreen> {
     return switch (vm.phase) {
       LoadPhase.idle => const Center(child: Text('검색어를 입력해 주세요.')),
       LoadPhase.loading => const Center(child: CircularProgressIndicator()),
-      LoadPhase.empty => const Center(child: Text('검색 결과가 없습니다.')),
+      LoadPhase.empty => Center(
+        child: Text(
+          '검색 결과가 없습니다.',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
       LoadPhase.error => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -101,32 +130,45 @@ class _MovieSearchScreenState extends State<MovieSearchScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                vm.errorMessage ?? '검색 결과를 불러오지 못했습니다.',
+                '검색 결과를 불러오지 못했습니다.',
                 textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(height: 16),
-              MovieLogButton(
-                label: '다시 시도',
-                onPressed: () => vm.loadInitial(query: _submittedQuery),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: 228,
+                child: MovieLogButton(
+                  label: '다시 시도',
+                  onPressed: () => vm.loadInitial(query: _submittedQuery),
+                ),
               ),
             ],
           ),
         ),
       ),
-      LoadPhase.ready => ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: vm.movies.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 24),
-        itemBuilder: (context, index) {
-          if (index == vm.movies.length) return MoviePageFooter(vm: vm);
-          final movie = vm.movies[index];
-          return MovieCard.tmdb(
-            movie: movie,
-            compact: true,
-            showRating: true,
-            onTap: () => widget.onOpenMovie(movie),
-          );
-        },
+      LoadPhase.ready => Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: vm.movies.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 16),
+              itemBuilder: (context, index) {
+                final movie = vm.movies[index];
+                return MovieCard.tmdb(
+                  movie: movie,
+                  horizontal: true,
+                  caption: '영화 상세 보기',
+                  onTap: () => widget.onOpenMovie(movie),
+                );
+              },
+            ),
+          ),
+          MoviePageFooter(vm: vm, moreLabel: '검색 결과 더 보기'),
+        ],
       ),
     };
   }
