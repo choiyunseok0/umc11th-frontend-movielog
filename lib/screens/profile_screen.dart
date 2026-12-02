@@ -1,3 +1,5 @@
+import 'about_screen.dart';
+
 import 'package:provider/provider.dart';
 
 import '../view_models/auth_view_model.dart';
@@ -21,6 +23,12 @@ class ProfileScreen extends StatelessWidget {
       appBar: CommonAppBar(
         title: '내 프로필',
         actions: [
+          IconButton(
+            tooltip: '앱 정보',
+            icon: const Icon(Icons.info_outline),
+            color: Theme.of(context).colorScheme.primary,
+            onPressed: () => context.push(AboutScreen.routePath),
+          ),
           if (auth != null)
             TextButton(
               onPressed: auth.storageCleanupInProgress ? null : auth.logout,

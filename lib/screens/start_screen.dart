@@ -1,3 +1,5 @@
+import '../theme/app_colors.dart';
+
 import 'package:provider/provider.dart';
 
 import '../view_models/auth_view_model.dart';
@@ -22,12 +24,22 @@ class StartScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SvgPicture.asset('assets/logos/movielog_logo.svg', height: 72),
+                Center(
+                  child: SvgPicture.asset(
+                    'assets/logos/movielog_logo.svg',
+                    width: 124.5,
+                    height: 124.5,
+                  ),
+                ),
                 const SizedBox(height: 32),
                 const Text(
                   'MovieLog',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
                 ),
                 const SizedBox(height: 32),
                 if (auth.status == AuthStatus.retryRequired) ...[
